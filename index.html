@@ -98,6 +98,8 @@
   .drafts { display:flex; flex-direction:column; gap:6px; max-height:52vh; overflow:auto; }
   .draft { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:6px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
   .draft.cur { border-color:var(--acc); background:#f2f6fa; }
+  .draft .o { cursor:pointer; min-height:40px; display:flex; flex-direction:column; justify-content:center; }
+  .draft:not(.cur):hover { background:#f6f6f3; }
   .draft .t { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .draft .m { font-size:13px; color:var(--muted); }
   .draft .b { display:flex; gap:4px; }
@@ -260,7 +262,7 @@
 <div class="preview"><iframe id="pv" title="Aperçu du PDF"></iframe></div>
 </div>
 
-<p class="privacy">Confidentialité : vos brouillons sont enregistrés uniquement sur cet appareil (dans le navigateur). Seuls le DOI ou le numéro PubMed que vous saisissez dans « Citer » sont envoyés à CrossRef / PubMed pour récupérer la référence. Pensez à exporter vos brouillons (.json) pour les garder ailleurs ou les passer d’un appareil à l’autre.</p>
+<p class="privacy"><b>Version de l’app : 6</b> (16.12.2026). Confidentialité : vos brouillons sont enregistrés uniquement sur cet appareil (dans le navigateur). Seuls le DOI ou le numéro PubMed que vous saisissez dans « Citer » sont envoyés à CrossRef / PubMed pour récupérer la référence. Pensez à exporter vos brouillons (.json) pour les garder ailleurs ou les passer d’un appareil à l’autre.</p>
 
 <div class="tools">
   <button type="button" id="btnMic" title="Dictée vocale dans le champ sélectionné">🎤 Dicter</button>
@@ -281,7 +283,7 @@
 <dialog id="dlgDrafts">
   <div class="dlg">
     <h2>Mes brouillons</h2>
-    <div class="small">Enregistrés automatiquement sur cet appareil à chaque modification.</div>
+    <div class="small">Touchez un brouillon pour l’ouvrir, puis passez de l’un à l’autre autant que vous voulez, même sans internet. Tout est enregistré automatiquement sur cet appareil. <b>Version de l’app : 6</b> (16.12.2026).</div>
     <div class="row">
       <button type="button" class="primary" id="dNew">+ Nouveau rapport</button>
       <button type="button" id="dImport">Importer (.json)</button>
@@ -1163,11 +1165,17 @@
         ['examens', 'problemes', 'ddx'].map((k) => (d[k] || []).map((o) => Object.values(o).join(' ')).join(' ')).join(' '));
       const div = document.createElement('div');
       div.className = 'draft' + (r.id === curId ? ' cur' : '');
-      div.innerHTML = '<div><div class="t"></div><div class="m"></div></div><div class="b"><button type="button">Ouvrir</button><button type="button" title="Dupliquer">⧉</button><button type="button" title="Supprimer">✕</button></div>';
+      div.innerHTML = '<div class="o" role="button" tabindex="0"><div class="t"></div><div class="m"></div></div><div class="b"><button type="button" title="Dupliquer">⧉</button><button type="button" title="Supprimer">✕</button></div>';
       div.querySelector('.t').textContent = (d.titre || '').trim() || 'Sans titre';
       div.querySelector('.m').textContent = new Date(r.updated).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + words.toLocaleString('fr-FR') + ' mots' + (r.id === curId ? ' · ouvert' : '');
-      const [bo, bd, bx] = div.querySelectorAll('button');
-      bo.onclick = async () => { await saveNow(); await openDraft(r.id); $('dlgDrafts').close(); };
+      const [bd, bx] = div.querySelectorAll('button');
+      const open = async () => {
+        if (r.id !== curId) { await saveNow(); await openDraft(r.id); setStatus('Brouillon ouvert : ' + ((d.titre || '').trim() || 'Sans titre')); }
+        $('dlgDrafts').close(); window.scrollTo({ top: 0 });
+      };
+      const o = div.querySelector('.o');
+      o.onclick = open;
+      o.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
       bd.onclick = async () => {
         const copy = JSON.parse(JSON.stringify(r.data || {}));
         copy.titre = ((copy.titre || 'Sans titre') + ' (copie)');
@@ -1733,8 +1741,16 @@
     render();
     loadDict();
   })();
+  const hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* hors-ligne indisponible */ });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+      // une nouvelle version vient d'être installée : recharger une fois pour l'afficher
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloaded || !hadController) return; reloaded = true; saveNow().finally(() => location.reload());
+      });
+    }).catch(() => { /* hors-ligne indisponible */ });
   }
 })();
 </script>
