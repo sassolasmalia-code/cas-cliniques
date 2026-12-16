@@ -1028,12 +1028,14 @@
   form.addEventListener('input', changed);
   form.addEventListener('change', changed);
 
-  function fileName(ext) {
-    const part = (x, n) => (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[œŒ]/g, 'oe').replace(/[æÆ]/g, 'ae')
-      .replace(/[^A-Za-z0-9.\-]+/g, '_').replace(/^[_.]+|[_.]+$/g, '').slice(0, n || 60).replace(/[_.]+$/g, '');
-    const fil = { equine: 'Equine', production: 'Production', compagnie: 'Compagnie' }[form.elements.filiere.value] || '';
-    const parts = ['Rapport_cas_clinique', fil, part(form.elements.titre.value, 50), part(form.elements.etudiant.value, 40)].filter(Boolean);
-    return parts.join('_').slice(0, 150) + '.' + ext;
+  // Nom des fichiers exportés (PDF et brouillon) : « Titre du cas - date du rapport - Étudiant·e.ext » (accents et espaces conservés)
+  function docName(ext) {
+    const safe = (x) => (x || '').normalize('NFC').replace(/[\/\\:*?"<>|#%&{}$!'@+`=^~\[\];]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const titre = safe(form.elements.titre.value).slice(0, 90).trim();
+    const date = fmtDate(form.elements.dateIso.value);
+    const etu = safe(form.elements.etudiant.value).slice(0, 50).trim();
+    const parts = [titre, date, etu].filter(Boolean);
+    return (parts.length ? parts.join(' - ') : 'Rapport de cas clinique') + '.' + ext;
   }
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
   async function deliver(blob, name) {
@@ -1056,7 +1058,7 @@
     return new Blob([bytes], { type: 'application/pdf' });
   }
   $('btnPdf').onclick = async () => {
-    try { await deliver(await pdfBlob(), fileName('pdf')); } catch (e) { setStatus('Erreur de génération : ' + e.message); }
+    try { await deliver(await pdfBlob(), docName('pdf')); } catch (e) { setStatus('Erreur de génération : ' + e.message); }
   };
   $('btnView').onclick = async () => {
     try {
@@ -1178,7 +1180,7 @@
   $('dNew').onclick = async () => { $('dlgDrafts').close(); await newDraft(); };
   $('dExport').onclick = async () => {
     await saveNow();
-    deliver(new Blob([JSON.stringify(collect(), null, 1)], { type: 'application/json' }), fileName('json'));
+    deliver(new Blob([JSON.stringify(collect(), null, 1)], { type: 'application/json' }), docName('json'));
   };
   $('dImport').onclick = () => $('fileDraft').click();
   $('fileDraft').onchange = (ev) => {
