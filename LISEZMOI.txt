@@ -1,0 +1,39 @@
+RAPPORT DE CAS CLINIQUE – application iPhone / ordinateur
+==========================================================
+
+Contenu du dossier
+  index.html             l'application (tout est dedans : PDF, correcteur, lexique vétérinaire)
+  sw.js                  permet de l'utiliser hors ligne une fois installée
+  manifest.webmanifest   nom et icône sur l'écran d'accueil
+  icon-*.png             icônes
+
+1. Mettre l'application en ligne (une seule fois, gratuit)
+   L'iPhone ne peut pas installer une page depuis un fichier : il faut qu'elle ait une adresse https.
+   Le plus simple : un hébergeur de sites statiques gratuit, par exemple
+   - Netlify (glisser-déposer le dossier sur la page « Netlify Drop » après création d'un compte gratuit), ou
+   - GitHub Pages (créer un dépôt, y déposer les fichiers, puis Settings › Pages › Deploy from branch).
+   Déposez TOUS les fichiers du dossier, au même niveau.
+   Vous obtenez une adresse du type https://xxxx.netlify.app ou https://votre-nom.github.io/cas-clinique/
+
+2. L'installer sur l'iPhone
+   Ouvrez l'adresse dans Safari › bouton Partager › « Sur l'écran d'accueil ».
+   L'icône « Cas clinique » s'ouvre ensuite comme une application, même sans réseau.
+
+3. Utilisation
+   - Brouillons : enregistrement automatique sur l'appareil ; plusieurs rapports en parallèle.
+     Exportez-les (.json) de temps en temps : c'est votre sauvegarde, et le moyen de passer
+     un brouillon de l'iPhone à l'ordinateur (et inversement, avec « Importer »).
+   - Citer : placez le curseur, touchez « Citer », collez le DOI ou le numéro PubMed.
+     Le numéro [n] s'insère et la bibliographie se remplit et se renumérote toute seule.
+     (Il faut internet à ce moment-là.)
+   - Dicter : touchez un champ puis « Dicter ». Dites « virgule », « point à la ligne »,
+     « nouveau paragraphe »… Corrigez ensuite au clavier. Si la dictée ne démarre pas,
+     le micro du clavier de l'iPhone fonctionne dans tous les champs.
+   - Fautes en rouge : touchez le mot pour voir des suggestions, « Ajouter au dictionnaire »
+     ou « Ignorer ». Rien n'est corrigé sans vous.
+   - Figures : « Ajouter des figures » › Photothèque (app Photos) ou Prendre une photo.
+   - PDF : bouton « PDF » › Enregistrer dans Fichiers, Mail, etc.
+
+4. Mise à jour
+   Remplacez les fichiers en ligne par la nouvelle version ; l'iPhone la récupère à la
+   prochaine ouverture avec du réseau. Vos brouillons restent sur l'appareil.
