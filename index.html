@@ -30,8 +30,8 @@
   button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
   button.on { background:#c62828; border-color:#c62828; color:#fff; }
   button:focus-visible, textarea:focus-visible { outline:2px solid #6aa0d8; outline-offset:1px; }
-  @media (max-width: 600px) { header.bar { gap:5px; padding:6px 8px; padding-top:calc(6px + env(safe-area-inset-top)); } header.bar h1 { display:none; }
-    header.bar button { font-size:14px; min-height:36px; padding:4px 9px; } #meter { font-size:13px; padding:4px 8px; order:-1; margin-right:auto; } #meter .lim { display:none; } #status { flex-basis:100%; order:9; } #status:empty { display:none; } }
+  @media (max-width: 600px) { header.bar { gap:4px; padding:6px 6px; padding-top:calc(6px + env(safe-area-inset-top)); } header.bar h1 { display:none; }
+    header.bar button { font-size:14px; min-height:36px; padding:4px 7px; } #meter { font-size:12.5px; line-height:1.15; padding:3px 9px; order:-1; margin-right:auto; border-radius:10px; text-align:center; } #meter .lim, #meter .sep { display:none; } #meter .pg { display:block; } #status { flex-basis:100%; order:9; } #status:empty { display:none; } }
   .wrap { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap:16px; padding:14px; max-width:1500px; margin:0 auto; }
   @media (max-width: 1000px) { .wrap { grid-template-columns: minmax(0,1fr); padding:10px; } .preview { display:none; } }
   form { display:flex; flex-direction:column; gap:14px; }
@@ -114,6 +114,7 @@
   <h1 id="docTitle">Rapport de cas clinique</h1>
   <span id="meter" title="Mots des sections 1 à 9, hors en-tête, bibliographie et annexe"></span>
   <span id="status"></span>
+  <button type="button" id="btnReset" title="Remettre la page à zéro">Effacer</button>
   <button type="button" id="btnDrafts" title="Mes brouillons">Brouillons</button>
   <button type="button" id="btnView" title="Voir le PDF">Aperçu</button>
   <button type="button" id="btnPdf" class="primary">PDF</button>
@@ -311,6 +312,18 @@
   <div class="dlg">
     <div id="msgText"></div>
     <div class="row"><button type="button" class="primary" id="msgOk">OK</button><button type="button" id="msgNo">Annuler</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgReset">
+  <div class="dlg">
+    <h2>Remettre la page à zéro ?</h2>
+    <div>Tous les champs, les références et les figures de la page seront vidés.</div>
+    <div class="row" style="flex-direction:column;align-items:stretch">
+      <button type="button" class="primary" id="rKeep">Vider et garder une copie dans « Brouillons »</button>
+      <button type="button" id="rErase" style="color:#c62828;border-color:#e2a5a5">Vider et supprimer ce brouillon</button>
+      <button type="button" id="rCancel">Annuler</button>
+    </div>
   </div>
 </dialog>
 <!-- pdf-lib 1.17.1 — https://github.com/Hopding/pdf-lib — Licence MIT © 2019 Andrew Dillon -->
@@ -989,8 +1002,8 @@
   function updateMeter() {
     const n = countWords();
     const wc = n >= 1500 && n <= 2500 ? 'ok' : 'warn';
-    let s = '<b class="' + wc + '">' + n.toLocaleString('fr-FR') + ' mots</b><span class="lim"> / 1 500–2 500</span>';
-    if (lastPages != null) s += ' · <b class="' + (lastPages <= 4 ? 'ok' : 'warn') + '">' + lastPages.toLocaleString('fr-FR') + ' p.</b><span class="lim"> / 4</span>';
+    let s = '<b class="' + wc + '">' + n.toLocaleString('fr-FR') + '\u00a0mots</b><span class="lim"> / 1\u00a0500–2\u00a0500</span>';
+    if (lastPages != null) s += '<span class="sep"> · </span><b class="pg ' + (lastPages <= 4 ? 'ok' : 'warn') + '">' + lastPages.toLocaleString('fr-FR') + '\u00a0p.</b><span class="lim"> / 4</span>';
     meterEl.innerHTML = s;
   }
 
@@ -1124,7 +1137,8 @@
     return true;
   }
   async function newDraft(data) {
-    if (curId) await saveNow();
+    // une page vide n'est pas gardée comme brouillon
+    if (curId) { if (isEmpty(collect())) { try { await dbDel(curId); } catch (e) { /* ignore */ } } else await saveNow(); }
     curId = uid();
     fill(data || {});
     await saveNow();
@@ -1176,6 +1190,26 @@
     }
   }
   $('btnDrafts').onclick = showDrafts;
+
+  // ---------- remise à zéro de la page ----------
+  async function resetPage(keepCopy) {
+    hideSpellbar();
+    if (!keepCopy && curId) { try { await dbDel(curId); } catch (e) { /* ignore */ } curId = null; }
+    if (keepCopy) await saveNow();
+    curId = uid();
+    fill({});
+    await saveNow();
+    lastPages = null; updateMeter(); render();
+    window.scrollTo({ top: 0 });
+    setStatus(keepCopy ? 'Page vidée ; l’ancien rapport est dans « Brouillons ».' : 'Page vidée.');
+  }
+  $('btnReset').onclick = () => {
+    if (isEmpty(collect())) { resetPage(false); return; }
+    $('dlgReset').showModal();
+  };
+  $('rKeep').onclick = () => { $('dlgReset').close(); resetPage(true); };
+  $('rErase').onclick = () => { $('dlgReset').close(); resetPage(false); };
+  $('rCancel').onclick = () => $('dlgReset').close();
   $('dClose').onclick = () => $('dlgDrafts').close();
   $('dNew').onclick = async () => { $('dlgDrafts').close(); await newDraft(); };
   $('dExport').onclick = async () => {
