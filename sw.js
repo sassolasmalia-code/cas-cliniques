@@ -1,6 +1,6 @@
 // Fonctionnement hors ligne : garde une copie de l'application sur l'appareil.
-// Version 10 : à chaque ouverture avec du réseau, la dernière version est redemandée au serveur (sans cache).
-const CACHE = 'cas-clinique-v10';
+// Version 11 : à chaque ouverture avec du réseau, la dernière version est redemandée au serveur (sans cache).
+const CACHE = 'cas-clinique-v11';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => fetch(f, { cache: 'no-cache' }).then((r) => r.ok && c.put(f, r)).catch(() => null)))).then(() => self.skipWaiting()));
